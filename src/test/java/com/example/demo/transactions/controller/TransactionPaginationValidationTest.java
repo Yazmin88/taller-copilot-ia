@@ -19,6 +19,43 @@ class TransactionPaginationValidationTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @Test
+    void rejectsEmptyPageParameter() throws Exception {
+        mockMvc.perform(get("/api/v1/transactions")
+                        .param("page", "")
+                        .header("Authorization", "Bearer alice-test-token"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"));
+    }
+
+    @Test
+    void rejectsEmptySizeParameter() throws Exception {
+        mockMvc.perform(get("/api/v1/transactions")
+                        .param("size", "")
+                        .header("Authorization", "Bearer alice-test-token"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"));
+    }
+
+    @Test
+    void acceptsMaximumIntegerPageAndReturnsEmptyTransactions() throws Exception {
+        mockMvc.perform(get("/api/v1/transactions")
+                        .param("page", "2147483647")
+                        .header("Authorization", "Bearer alice-test-token"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.transactions").isEmpty());
+    }
+
+    @Test
+    void acceptsMaximumPageSize() throws Exception {
+        mockMvc.perform(get("/api/v1/transactions")
+                        .param("page", "0")
+                        .param("size", "100")
+                        .header("Authorization", "Bearer alice-test-token"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.transactions.length()").value(100));
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"abc", "-1", "1.5"})
     void rejectsInvalidPageValues(String page) throws Exception {
